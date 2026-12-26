@@ -284,6 +284,33 @@ describe('Lightbox without its optional parts', () => {
   });
 });
 
+describe('Lightbox beside the window buttons', () => {
+  const bar = () => document.querySelector('.ds-lightbox__top')!;
+  const named = (props: Partial<LightboxProps> = {}) => (
+    <Lightbox {...labels} inline open images={[images[0]!]} index={0} onIndexChange={() => undefined} onClose={() => undefined} {...props} />
+  );
+
+  it('keeps the window buttons clear only when asked', () => {
+    const { rerender } = render(named());
+    expect(bar()).toHaveAttribute('class', 'ds-lightbox__top');
+    const before = dialog().outerHTML;
+    rerender(named({ windowButtonsInset: false }));
+    expect(dialog().outerHTML).toBe(before);
+    rerender(named({ windowButtonsInset: true }));
+    expect(bar()).toHaveClass('has-window-inset');
+    expect(dialog().outerHTML).toBe(before.replace('"ds-lightbox__top"', '"ds-lightbox__top has-window-inset"'));
+  });
+
+  it('adds nothing to the plain lightbox, which has no name', () => {
+    const plain = { images: [{ src, alt: 'plan.png' }], zoom: undefined, backing: undefined };
+    const { rerender } = render(named(plain));
+    expect(dialog()).not.toHaveClass('ds-lightbox--rich');
+    const before = dialog().outerHTML;
+    rerender(named({ ...plain, windowButtonsInset: true }));
+    expect(dialog().outerHTML).toBe(before);
+  });
+});
+
 describe('Lightbox with a way back', () => {
   const back = { exitLabel: 'Exit full screen', exitShortcut: 'Esc', closeLabel: 'Close the result' };
   const names = () => Array.from(document.querySelectorAll('.ds-lightbox__actions button'), (b) => b.getAttribute('aria-label'));

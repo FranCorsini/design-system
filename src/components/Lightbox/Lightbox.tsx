@@ -81,6 +81,11 @@ export interface LightboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'rol
   backing?: { lightLabel: string; darkLabel: string };
   /** Buttons for the image shown, before Close and after the exit button. */
   actions?: LightboxAction[];
+  /**
+   * Keep the name chip clear of the macOS window buttons in a frameless window (default false). It changes nothing for
+   * an image without a `name`.
+   */
+  windowButtonsInset?: boolean;
 }
 
 /**
@@ -124,6 +129,7 @@ const LightboxSurface = forwardRef<HTMLDivElement, LightboxProps & { leaving: bo
     onExit: _onExit,
     exitLabel: _exitLabel,
     exitShortcut: _exitShortcut,
+    windowButtonsInset: _windowButtonsInset,
     leaving,
     className,
     onKeyDown,
@@ -133,8 +139,9 @@ const LightboxSurface = forwardRef<HTMLDivElement, LightboxProps & { leaving: bo
   ref,
 ) {
   void _open;
-  // The optional parts: all absent here, or the rich surface would draw.
-  void [_zoom, _backing, _actions, _onExit, _exitLabel, _exitShortcut];
+  // The optional parts: all absent here, or the rich surface would draw. The inset is for the name chip, which this one
+  // does not have.
+  void [_zoom, _backing, _actions, _onExit, _exitLabel, _exitShortcut, _windowButtonsInset];
   const root = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const previousRef = useRef<HTMLButtonElement | null>(null);

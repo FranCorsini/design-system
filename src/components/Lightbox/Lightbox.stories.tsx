@@ -245,5 +245,18 @@ function FromPanel() {
   );
 }
 
+/** A frameless macOS window: the name starts after the window buttons, drawn by the system at the top left. */
+export const RichWindowButtonsInset: Story = {
+  name: 'Rich: beside the window buttons',
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <Rich
+      windowButtonsInset
+      width="100%"
+      items={[{ ...chart, name: '1. Orders by month and by region, compared with the same months of the year before' }]}
+    />
+  ),
+};
+
 export const OpenedFromPanel: Story = { name: 'Rich: opened from a panel', render: () => <FromPanel /> };
 
