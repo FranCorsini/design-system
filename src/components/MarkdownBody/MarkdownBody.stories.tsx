@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { LinkButton } from '../Link/Link';
+import { TableScroll } from '../TableScroll/TableScroll';
 import { MarkdownBody } from './MarkdownBody';
 
 const meta: Meta<typeof MarkdownBody> = {
@@ -15,7 +16,7 @@ const meta: Meta<typeof MarkdownBody> = {
       },
     },
   },
-  decorators: [(Story) => <div style={{ maxWidth: 'var(--size-measure)' }}><Story /></div>],
+  decorators: [(Story, { parameters }) => (parameters.ownColumn ? <Story /> : <div style={{ maxWidth: 'var(--size-measure)' }}><Story /></div>)],
 };
 export default meta;
 type Story = StoryObj<typeof MarkdownBody>;
@@ -176,6 +177,48 @@ export const LongCodeLines: Story = {
       <pre>
         <code>{`${longCommand}\n  ${longUrl}`}</code>
       </pre>
+    </MarkdownBody>
+  ),
+};
+
+const columns = ['Item', 'Owner', 'Room', 'Start', 'End', 'Length', 'Seats', 'Price', 'Material', 'State', 'Priority', 'Notes'];
+
+export const WideDocument: Story = {
+  name: 'Document: the column follows its widest table',
+  parameters: {
+    layout: 'fullscreen',
+    ownColumn: true,
+    docs: {
+      description: {
+        story: 'With `wideTables` and each table in a `TableScroll`, headings, text, code and tables share the same two edges. Narrow the window: the column follows it, and then the table scrolls.',
+      },
+    },
+  },
+  // As wide as the window, as a full screen document is, past the narrow column of the other stories.
+  decorators: [(Story) => <div style={{ containerType: 'inline-size' }}><div style={{ maxWidth: 'var(--size-measure)', margin: '0 auto', padding: 'var(--space-32) var(--space-16)' }}><Story /></div></div>],
+  render: () => (
+    <MarkdownBody wideTables>
+      <h1>Opening plan</h1>
+      <p>Each activity has one owner and a clear time. We start small and look at all of it again after the first month, with the notes of everyone who used the room.</p>
+      <ul>
+        <li>Get the room ready the day before and check that the keys are where they should be.</li>
+        <li>Keep a simple register of the bookings, updated every evening.</li>
+      </ul>
+      <pre><code>npm run plan</code></pre>
+      <TableScroll label="Table, scrolls sideways">
+        <table>
+          <thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+          <tbody>
+            {[1, 2, 3].map((row) => <tr key={row}>{columns.map((c) => <td key={c}>{c === 'Notes' ? 'confirm the day before' : `${c} ${row}`}</td>)}</tr>)}
+          </tbody>
+        </table>
+      </TableScroll>
+      <TableScroll label="Table, scrolls sideways">
+        <table>
+          <thead><tr><th>Item</th><th>Owner</th><th>State</th></tr></thead>
+          <tbody><tr><td>Keys</td><td>Alex</td><td>Ready</td></tr></tbody>
+        </table>
+      </TableScroll>
     </MarkdownBody>
   ),
 };

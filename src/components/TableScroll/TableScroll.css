@@ -1,0 +1,38 @@
+.ds-table-scroll { position: relative; min-width: 0; max-width: 100%; }
+/* Only sideways: up and down keys pass on to what is around. */
+.ds-table-scroll__view { overflow: auto hidden; }
+
+/* Edge fades, drawn as a mask (any opaque colour works): only on the side that hides something. The mask has two layers,
+   the fade over the table and an opaque strip over the scrollbar, whose height the component measures. */
+.ds-table-scroll__view[data-fade-start] { --_fade: linear-gradient(to right, transparent, var(--color-bg-page) var(--space-40)); }
+.ds-table-scroll__view[data-fade-end] { --_fade: linear-gradient(to right, var(--color-bg-page) calc(100% - var(--space-40)), transparent); }
+.ds-table-scroll__view[data-fade-start][data-fade-end] { --_fade: linear-gradient(to right, transparent, var(--color-bg-page) var(--space-40), var(--color-bg-page) calc(100% - var(--space-40)), transparent); }
+.ds-table-scroll__view:is([data-fade-start], [data-fade-end]) {
+  mask-image: var(--_fade), linear-gradient(var(--color-bg-page), var(--color-bg-page));
+  mask-size: 100% calc(100% - var(--_scrollbar)), 100% var(--_scrollbar);
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+}
+
+/* Always visible while the table scrolls: an overlay scrollbar would hide. */
+.ds-table-scroll__view::-webkit-scrollbar { width: var(--size-scrollbar-width); height: var(--size-scrollbar-width); background: transparent; }
+.ds-table-scroll__view::-webkit-scrollbar-track { background: transparent; }
+.ds-table-scroll__view::-webkit-scrollbar-thumb {
+  min-width: var(--size-scrollbar-thumb-min);
+  border: var(--border-width-ring) solid transparent;
+  border-radius: var(--radius-capsule);
+  background-color: var(--color-scrollbar-thumb);
+  background-clip: padding-box;
+}
+.ds-table-scroll__view::-webkit-scrollbar-thumb:hover { background-color: var(--color-scrollbar-thumb-hover); }
+
+/* The ring is inside the box, drawn by the outer one so that the mask does not fade it. */
+.ds-table-scroll__view:focus-visible { outline: none; }
+.ds-table-scroll:has(> .ds-table-scroll__view:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--focus-width) solid var(--color-focus-ring);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}

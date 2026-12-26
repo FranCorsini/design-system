@@ -14,8 +14,8 @@ export interface PageLineProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
 }
 
 /**
- * The line about a page: that it is isolated, and at the end that a new version is there, with its button. It wraps in a
- * narrow preview; in `ResultFullView` it is one line of a fixed height.
+ * The line about a page: that it is isolated, and that a new version is there, with its button. That part is at the end of
+ * the line, and it wraps in a narrow preview; in `ResultFullView` it follows the sentence, on one line of a fixed height.
  */
 export const PageLine = forwardRef<HTMLDivElement, PageLineProps>(function PageLine(
   { isolated, newVersion, updateLabel, onUpdate, className, ...rest },

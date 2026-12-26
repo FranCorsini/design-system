@@ -6,6 +6,7 @@ import { Icon } from '../Icon/Icon';
 import type { IconName } from '../Icon/icons';
 import { IconButton } from '../IconButton/IconButton';
 import { MarkdownBody } from '../MarkdownBody/MarkdownBody';
+import { TableScroll } from '../TableScroll/TableScroll';
 import { Tooltip } from '../Tooltip/Tooltip';
 import { ResultFullView } from './ResultFullView';
 import type { ResultFullViewProps } from './ResultFullView';
@@ -42,27 +43,29 @@ const months = ['July', 'August', 'September', 'October', 'November', 'December'
 const wide = (
   <MarkdownBody wideTables>
     <h2>Orders by area</h2>
-    <p>The table is wider than the text, so it grows on both sides.</p>
-    <table>
-      <thead>
-        <tr>
-          <th>Area of the delivery</th>
-          {months.map((month) => (
-            <th key={month}>{month}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {['North and lakes', 'Centre', 'South, coast and islands'].map((area, row) => (
-          <tr key={area}>
-            <td>{area}</td>
-            {months.map((month, i) => (
-              <td key={month}>€ {12 + row}.{480 + i * 35}</td>
+    <p>The table is wider than the usual column, so the text and the table widen together.</p>
+    <TableScroll label="Table, scrolls sideways">
+      <table>
+        <thead>
+          <tr>
+            <th>Area of the delivery</th>
+            {months.map((month) => (
+              <th key={month}>{month}</th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {['North and lakes', 'Centre', 'South, coast and islands'].map((area, row) => (
+            <tr key={area}>
+              <td>{area}</td>
+              {months.map((month, i) => (
+                <td key={month}>€ {12 + row}.{480 + i * 35}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
     {paragraphs}
   </MarkdownBody>
 );
@@ -75,24 +78,28 @@ const isolated = 'Isolated page: no internet and no access to your files';
 const documentProps: ResultFullViewProps = {
   kind: 'document',
   open: true,
+  onExit: () => undefined,
+  exitLabel: 'Exit full screen',
+  exitShortcut: 'Esc',
   onClose: () => undefined,
   title: 'Launch plan',
   meta: 'Document, by Sam, last changed at 10:42',
   actions: documentActions,
-  closeLabel: 'Close',
-  closeShortcut: 'Esc',
+  closeLabel: 'Close the result',
   children: text,
 };
 const pageProps: ResultFullViewProps = {
   kind: 'page',
   isolated,
   open: true,
+  onExit: () => undefined,
+  exitLabel: 'Exit full screen',
+  exitShortcut: 'Esc',
   onClose: () => undefined,
   title: 'Price page',
   meta: 'Page, by Sam',
   actions: pageActions,
-  closeLabel: 'Close',
-  closeShortcut: 'Esc',
+  closeLabel: 'Close the result',
   children: page,
 };
 
@@ -105,7 +112,7 @@ const meta: Meta<typeof ResultFullView> = {
       story: { inline: false, height: 'var(--size-viewport)' },
       description: {
         component:
-          'A result over the whole window, at `z.view`: a header that moves the window, then a document in a column of `size.measure` or a page edge to edge under its page line. What is behind is inert, focus is trapped, Escape closes it. Show a native page when `onOpened` is called, hide it when `onClose` is.',
+          'A result over the whole window, at `z.view`: a header that moves the window, then a document in a column of `size.measure` or a page edge to edge under its page line. What is behind is inert, focus is trapped, Escape leaves it for where it was opened from, and the X closes the result. The content shows a focus ring only when Tab brought the focus there. Show a native page when `onOpened` is called, hide it when `onExit` or `onClose` is.',
       },
     },
   },
@@ -122,6 +129,10 @@ export const Page: Story = { render: () => <ResultFullView {...pageProps} /> };
 export const NewVersion: Story = {
   name: 'Page with new version',
   render: () => <ResultFullView {...pageProps} newVersion="There is a new version" updateLabel="Update" />,
+};
+export const PageFocused: Story = {
+  name: 'Page with the keyboard in it',
+  render: () => <ResultFullView {...pageProps} pageFocused />,
 };
 export const Stopped: Story = {
   name: 'Page stopped',
@@ -157,7 +168,8 @@ export const LongText: Story = {
       isolated="Pagina isolata: senza internet e senza nessun accesso ai tuoi file e cartelle"
       newVersion="C'è una nuova versione pronta"
       updateLabel="Aggiorna ora"
-      closeLabel="Chiudi"
+      exitLabel="Esci da schermo intero"
+      closeLabel="Chiudi il risultato"
     />
   ),
 };
@@ -166,6 +178,10 @@ function Opening() {
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(false);
   const enlarge = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setShown(false);
+    setOpen(false);
+  };
   return (
     <div style={{ padding: 'var(--space-16)' }}>
       <Button ref={enlarge} onClick={() => setOpen(true)}>
@@ -175,10 +191,8 @@ function Opening() {
         {...pageProps}
         open={open}
         onOpened={() => setShown(true)}
-        onClose={() => {
-          setShown(false);
-          setOpen(false);
-        }}
+        onExit={close}
+        onClose={close}
         returnFocus={enlarge}
       >
         {shown ? page : null}

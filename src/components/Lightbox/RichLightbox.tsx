@@ -99,6 +99,9 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
   {
     open: _open,
     onClose,
+    onExit,
+    exitLabel = '',
+    exitShortcut,
     images,
     index,
     onIndexChange,
@@ -124,6 +127,7 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
   const descriptionId = useId();
   const root = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const exitRef = useRef<HTMLButtonElement | null>(null);
   const zoomRef = useRef<HTMLButtonElement | null>(null);
   const previousRef = useRef<HTMLButtonElement | null>(null);
   const nextRef = useRef<HTMLButtonElement | null>(null);
@@ -177,8 +181,11 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
   const shape = natural ? pictureShape(natural.width, natural.height) : 'regular';
   const overflows = useOverflows(plate, image?.description);
 
+  // Where focus rests: the exit button where there is one, else Close.
+  const home = () => exitRef.current ?? closeRef.current;
+
   useInertBackground(root, !inline && !leaving);
-  useFocusTrap(root, { active: !inline && !leaving, fallbackFocus, initialFocus: () => closeRef.current });
+  useFocusTrap(root, { active: !inline && !leaving, fallbackFocus, initialFocus: home });
 
   // A focused control that goes away, or disables itself, hands focus on inside the dialog.
   const controls = `${shownBacking ? 'backing ' : ''}${(actions ?? []).map((action) => action.id).join(' ')}`;
@@ -186,7 +193,7 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
     if (inline) return;
     const active = document.activeElement;
     if (active !== document.body && !(active instanceof HTMLButtonElement && active.disabled)) return;
-    [previousRef.current, nextRef.current, closeRef.current].find((button) => button && !button.disabled)?.focus();
+    [previousRef.current, nextRef.current, home()].find((button) => button && !button.disabled)?.focus();
   }, [index, controls, inline]);
 
   // The picture takes its final size at once and scales from the old one.
@@ -217,7 +224,7 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
 
   // The scrolling area stops being focusable when the zoom ends: its focus goes to the zoom button.
   useEffect(() => {
-    if (!zoomed && view && document.activeElement === view) (zoomRef.current ?? closeRef.current)?.focus();
+    if (!zoomed && view && document.activeElement === view) (zoomRef.current ?? home())?.focus();
   }, [zoomed, view]);
 
   const go = (target: number) => {
@@ -227,13 +234,19 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
     if (canZoom) setZoomState({ index, on: !zoomed });
   };
 
+  // What Escape and a press on the empty space do.
+  const leave = onExit ?? onClose;
+  const escape = (event: KeyboardEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!inline && !(onExit && event.repeat)) leave();
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented) return;
     if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      if (!inline) onClose();
+      escape(event);
       return;
     }
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
@@ -257,6 +270,12 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
   const description = image?.description;
   const size = natural && scale ? { width: natural.width * scale, height: natural.height * scale } : undefined;
 
+  const closeButton = (
+    <IconButton ref={closeRef} variant="overlay" label={closeLabel} onClick={onClose} className="ds-lightbox__close">
+      <Icon name="close" size={16} />
+    </IconButton>
+  );
+
   const tree = (
     <div
       {...rest}
@@ -278,16 +297,29 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
       onClick={(event: MouseEvent<HTMLDivElement>) => {
         onClick?.(event);
         const target = event.target as HTMLElement;
-        // Empty space closes: the scrim and the empty parts of the layout.
+        // Empty space leaves: the scrim and the empty parts of the layout.
         if (inline || (target !== event.currentTarget && target.dataset['empty'] === undefined)) return;
         // A press on a scrollbar of the zoomed picture is not on empty space.
         const { offsetX, offsetY } = event.nativeEvent;
         if (target === view && zoomed && (offsetX > view.clientWidth || offsetY > view.clientHeight)) return;
-        onClose();
+        leave();
       }}
       {...(leaving ? { inert: '' } : {})}
     >
-      <div className="ds-lightbox__top" data-empty="">
+      <div
+        className="ds-lightbox__top"
+        data-empty=""
+        onKeyDownCapture={
+          onExit
+            ? (event: KeyboardEvent<HTMLDivElement>) => {
+                if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;
+                // A tooltip of the top bar would take the first Escape to hide itself: one press leaves.
+                const trigger = (event.target as Element).closest('.ds-tooltip-anchor > *');
+                if (trigger && trigger.getAttribute('aria-expanded') !== 'true') escape(event);
+              }
+            : undefined
+        }
+      >
         {name ? (
           <Chip className="ds-lightbox__name">
             <TruncationTooltip content={name} placement="bottom" watch={name}>
@@ -296,6 +328,13 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
           </Chip>
         ) : null}
         <div className="ds-lightbox__actions">
+          {onExit ? (
+            <Tooltip placement="bottom" content={exitLabel} shortcut={exitShortcut}>
+              <IconButton ref={exitRef} variant="overlay" label={exitLabel} onClick={onExit}>
+                <Icon name="collapse" size={16} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
           {zoom ? (
             <Tooltip placement="bottom" content={zoomed ? zoom.fitLabel : zoom.inLabel}>
               <IconButton
@@ -323,9 +362,13 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
           {actions?.map((action) => (
             <ActionButton key={action.id} action={action} />
           ))}
-          <IconButton ref={closeRef} variant="overlay" label={closeLabel} onClick={onClose} className="ds-lightbox__close">
-            <Icon name="close" size={16} />
-          </IconButton>
+          {onExit ? (
+            <Tooltip placement="bottom" content={closeLabel}>
+              {closeButton}
+            </Tooltip>
+          ) : (
+            closeButton
+          )}
         </div>
       </div>
       {several ? (

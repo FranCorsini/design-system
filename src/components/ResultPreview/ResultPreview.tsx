@@ -78,8 +78,16 @@ export interface ResultPreviewProps extends Omit<HTMLAttributes<HTMLDivElement>,
   message?: ResultPreviewMessage;
   /** `column` (default) pads and centres a readable column; `fill` gives the content the whole body. */
   bodyLayout?: 'column' | 'fill';
-  /** The scrolling body element: its rectangle, and its scroll position, which is left to the app. */
+  /**
+   * The scrolling body element: its rectangle, and its scroll position, which is left to the app. With `fill`, a native
+   * page goes inside its padding, where the focus ring is drawn.
+   */
   bodyRef?: Ref<HTMLDivElement>;
+  /**
+   * With `bodyLayout="fill"`: the keyboard is in the native page and got there by the keyboard, so the ring is drawn around
+   * it. A native page takes the focus out of the document, so only the app knows.
+   */
+  pageFocused?: boolean;
   /** Escape with focus in the preview (not in the panel content). It does not reach anything behind. */
   onEscape?: () => void;
   /** The result. It stays mounted while the Panel tab is chosen. */
@@ -123,6 +131,7 @@ export const ResultPreview = forwardRef<HTMLDivElement, ResultPreviewProps>(func
     message,
     bodyLayout = 'column',
     bodyRef,
+    pageFocused = false,
     onEscape,
     children,
     className,
@@ -193,7 +202,7 @@ export const ResultPreview = forwardRef<HTMLDivElement, ResultPreviewProps>(func
               ) : null}
             </div>
             {notice ? <div className="ds-result-preview__notice">{notice}</div> : null}
-            <div ref={setBody} tabIndex={0} className={cx('ds-result-preview__body', `ds-result-preview__body--${bodyLayout}`)}>
+            <div ref={setBody} tabIndex={0} className={cx('ds-result-preview__body', `ds-result-preview__body--${bodyLayout}`, pageFocused && bodyLayout === 'fill' && 'is-ringed')}>
               {status === 'loading' ? (
                 <SkeletonGroup label={loadingLabel ?? ''} className="ds-result-preview__loading">
                   <Skeleton variant="title" width="60%" />

@@ -44,8 +44,17 @@ export interface LightboxAction {
 export interface LightboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'role' | 'children' | 'aria-label'> {
   /** Shows the lightbox. It stays mounted for the exit animation after this turns false. */
   open: boolean;
-  /** Called on Escape, the close button, or a click on the scrim. */
+  /** Called on Escape, the close button, or a click on the scrim. With `onExit`, by the close button alone. */
   onClose: () => void;
+  /**
+   * For a lightbox opened from a result shown elsewhere: back to it, while `onClose` closes it all. It adds the first
+   * button of the top bar, and Escape and a click on the scrim call it.
+   */
+  onExit?: () => void;
+  /** Accessible name and tooltip of the exit button. */
+  exitLabel?: string;
+  /** The key shown in its tooltip ("Esc"). */
+  exitShortcut?: string;
   /** The images of the message, in order. */
   images: LightboxImage[];
   /** Zero-based index of the image shown. */
@@ -70,7 +79,7 @@ export interface LightboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'rol
   zoom?: { inLabel: string; fitLabel: string };
   /** Adds the switch of the backing, shown for images that have a `backing`: what the press does. */
   backing?: { lightLabel: string; darkLabel: string };
-  /** Buttons for the image shown, before Close. */
+  /** Buttons for the image shown, before Close and after the exit button. */
   actions?: LightboxAction[];
 }
 
@@ -79,7 +88,8 @@ export interface LightboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'rol
  * on the overlay surface, never bare on the scrim. Left and Right move, Escape closes, focus is trapped and returns to
  * the thumbnail. Use it for images only; files open with the system.
  *
- * With `zoom`, `backing`, `actions`, or an image that has a `name` or a `description`, it also draws those parts.
+ * With `zoom`, `backing`, `actions`, `onExit`, or an image that has a `name` or a `description`, it also draws those
+ * parts. With `onExit`, Escape and a press on the empty space go back instead of closing.
  */
 export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Lightbox(props, ref) {
   const { mounted, leaving } = usePresence(props.open);
@@ -88,6 +98,7 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
     props.zoom !== undefined ||
     props.backing !== undefined ||
     props.actions !== undefined ||
+    props.onExit !== undefined ||
     props.images.some((image) => image.name !== undefined || image.description !== undefined);
   const Surface = rich ? RichLightbox : LightboxSurface;
   return <Surface {...props} ref={ref} leaving={leaving} />;
@@ -110,6 +121,9 @@ const LightboxSurface = forwardRef<HTMLDivElement, LightboxProps & { leaving: bo
     zoom: _zoom,
     backing: _backing,
     actions: _actions,
+    onExit: _onExit,
+    exitLabel: _exitLabel,
+    exitShortcut: _exitShortcut,
     leaving,
     className,
     onKeyDown,
@@ -120,7 +134,7 @@ const LightboxSurface = forwardRef<HTMLDivElement, LightboxProps & { leaving: bo
 ) {
   void _open;
   // The optional parts: all absent here, or the rich surface would draw.
-  void [_zoom, _backing, _actions];
+  void [_zoom, _backing, _actions, _onExit, _exitLabel, _exitShortcut];
   const root = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const previousRef = useRef<HTMLButtonElement | null>(null);

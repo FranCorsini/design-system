@@ -519,6 +519,16 @@
       },
       "$description": "Messages, composer."
     },
+    "body-wide": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.15}",
+        "lineHeight": "{font.line.28}",
+        "fontWeight": "{font.weight.regular}",
+        "letterSpacing": "{font.tracking.0}"
+      },
+      "$description": "Body with more line height, for prose in a column wider than a comfortable line."
+    },
     "ui": {
       "$value": {
         "fontFamily": "{font.family.sans}",
@@ -980,6 +990,10 @@
         "$value": "{dimension.1140}",
         "$description": "Content width of the top bar below which three usage chips show their short text when there is no room for the org name. Above the widest full layout measured (1121 px, a 93 px name), under the content of a 1440 px window, where a long name keeps full chips."
       },
+      "markdown-wide": {
+        "$value": "{dimension.800}",
+        "$description": "Column width of a wide Markdown body over which paragraphs and lists take font.body-wide; CSS @container cannot read custom properties, so the value is literal there."
+      },
       "settings-compact": {
         "$value": "{dimension.760}",
         "$description": "Container width below which the region goes compact; CSS @container cannot read custom properties, so the build inlines this value."
@@ -994,6 +1008,10 @@
     "measure": {
       "$value": "{dimension.640}",
       "$description": "Longest prose line, for example focus view paragraphs."
+    },
+    "measure-wide": {
+      "$value": "{dimension.1280}",
+      "$description": "Widest a document column grows to for its tables."
     },
     "topicline": {
       "$value": "{dimension.36}",

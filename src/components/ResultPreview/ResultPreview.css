@@ -139,12 +139,22 @@
 }
 .ds-result-preview__body--column img { max-width: 100%; height: auto; }
 /* The resize handle lies over the first 12 px of the side area: content drawn over the body must not cover it. */
-.ds-result-preview__body--fill { margin-inline-start: var(--space-12); }
+/* A native page covers whatever is drawn inside its rectangle: the room for the ring is always kept around it, so that
+   focus never changes the size of the page. */
+.ds-result-preview__body--fill {
+  box-sizing: border-box;
+  margin-inline-start: var(--space-12);
+  padding: var(--focus-width);
+  background: var(--color-bg-page);
+}
 /* The hairline over it belongs to what is above, so that it runs the whole width. */
 .ds-result-preview__body--fill { border-block-start: 0; }
 .ds-result-preview__result > :has(+ .ds-result-preview__body--fill) { border-block-end: var(--border-width-hairline) solid var(--color-border-separator); }
-/* A native page covers whatever is drawn inside its rectangle: with keyboard focus it steps in, and the ring is around it. */
-.ds-result-preview__body--fill:focus-visible { margin-block: var(--focus-width); margin-inline-end: var(--focus-width); outline-offset: 0; }
+/* The app says the keyboard is in the native page. */
+.ds-result-preview__body--fill.is-ringed {
+  outline: var(--focus-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-offset-inset);
+}
 
 .ds-result-preview__loading {
   display: flex;

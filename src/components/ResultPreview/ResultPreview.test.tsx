@@ -128,6 +128,16 @@ describe('ResultPreview with a page', () => {
     expect(screen.getByRole('button', { name: 'Close the result' })).toHaveFocus();
   });
 
+  it('pageFocused rings the full body, and not a column', () => {
+    const bodyRef = createRef<HTMLDivElement>();
+    const { rerender } = render(view({ bodyLayout: 'fill', bodyRef }));
+    expect(bodyRef.current).not.toHaveClass('is-ringed');
+    rerender(view({ bodyLayout: 'fill', bodyRef, pageFocused: true }));
+    expect(bodyRef.current).toHaveClass('is-ringed');
+    rerender(view({ bodyRef, pageFocused: true }));
+    expect(bodyRef.current).not.toHaveClass('is-ringed');
+  });
+
   it('the page line keeps the sentence with the new version and its button', async () => {
     const onUpdate = vi.fn();
     const user = userEvent.setup();
