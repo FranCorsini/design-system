@@ -21,6 +21,12 @@ describe('result card, preview and picture ring (stylesheet contract)', () => {
     expect(rule(preview, '.ds-result-preview__body--fill')).toContain('margin-inline-start: var(--space-12)');
   });
 
+  it('a full body always keeps the room for the ring, so focus does not change its size', () => {
+    expect(preview).toMatch(/__body--fill \{[^}]*padding: var\(--focus-width\);\s*background: var\(--color-bg-page\);/);
+    expect(preview).not.toContain('margin-block: var(--focus-width)');
+    expect(preview).toMatch(/__body--fill\.is-ringed \{[^}]*outline-offset: var\(--focus-offset-inset\)/);
+  });
+
   it('the ring of the open picture is 2 px, 2 px outside the stage', () => {
     const css = readSrc('components/Picture/Picture.css');
     expect(css).toContain('outline: var(--border-width-ring) solid var(--color-border-selected)');
@@ -39,15 +45,26 @@ describe('result full view and wide tables (stylesheet contract)', () => {
     expect(view).toMatch(/__head \[role="button"\] \{ -webkit-app-region: no-drag;/);
   });
 
-  it('the page line is one line of a fixed height, and the page has no padding', () => {
+  it('the page line is one line of a fixed height, with the new version after the sentence', () => {
     expect(rule(view, '.ds-result-full-view__page-line')).toContain('height: var(--size-tabstrip)');
     expect(rule(view, '.ds-result-full-view__page-line')).toContain('white-space: nowrap');
-    expect(rule(view, '.ds-result-full-view__page')).not.toContain('padding');
+    expect(view).toContain('.ds-result-full-view__page-line { justify-content: flex-start; column-gap: var(--space-24); }');
+    expect(view).toContain('margin-inline-start: 0; }');
   });
 
-  it('a wide table is measured against the scrolling body, only when asked', () => {
+  it('keeps the room for the ring around a page at all times, and rings only by class', () => {
+    expect(rule(view, '.ds-result-full-view__page')).toContain('padding: var(--focus-width)');
+    expect(rule(view, '.ds-result-full-view__page')).toContain('background: var(--color-bg-page)');
+    expect(view).toMatch(/__page:focus-visible \{ outline: none; \}/);
+    expect(view).not.toContain('margin: var(--focus-width)');
+    expect(view).toMatch(/__page\.is-ringed \{\s*outline: var\(--focus-width\) solid var\(--color-focus-ring\);\s*outline-offset: var\(--focus-offset-inset\);/);
+  });
+
+  it('a wide document is measured against the scrolling body, only when asked', () => {
     expect(rule(view, '.ds-result-full-view__scroll')).toContain('container-type: inline-size');
-    expect(rule(markdown, '.ds-markdown--wide-tables > table')).toContain('max-width: calc(100cqi - var(--space-40) - var(--space-40))');
+    expect(rule(view, '.ds-result-full-view__scroll')).toContain('scrollbar-gutter: stable');
+    expect(rule(markdown, '.ds-markdown--wide-tables[data-wide]')).toContain('100cqi - var(--space-40) - var(--space-40)');
+    expect(rule(markdown, '.ds-markdown--wide-tables[data-wide]')).toContain('var(--size-measure-wide)');
     expect(markdown).toContain('.ds-markdown table { display: block; max-width: 100%;');
   });
 

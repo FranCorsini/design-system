@@ -6,6 +6,7 @@ const roles = [
   ['title-l', 'Screen titles'],
   ['title', 'Card and dialog titles'],
   ['body', 'Messages and composer'],
+  ['body-wide', 'Prose in a wide document'],
   ['ui', 'Rows, inputs, tabs'],
   ['ui-strong', 'Buttons, names'],
   ['small', 'Meta, hints, chip text'],

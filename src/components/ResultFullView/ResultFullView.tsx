@@ -11,12 +11,19 @@ import { Tooltip } from '../Tooltip/Tooltip';
 import { useFocusTrap, useInertBackground } from '../_internal/focus-trap';
 import { durationMs, usePrefersReducedMotion, usePresence } from '../_internal/motion';
 import { cx, mergeRefs } from '../_internal/refs';
+import { useTabFocusRing } from '../_internal/tab-focus';
 import { TruncationTooltip } from '../_internal/truncation';
 
 interface ResultFullViewBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'title' | 'role'> {
   /** Shows the view. It stays mounted for the exit fade after this turns false. */
   open: boolean;
-  /** Called on Escape and on the close button. */
+  /** Called on Escape and on the first button: back to where it was opened from, the result stays open. */
+  onExit: () => void;
+  /** Accessible name and tooltip of the first button. */
+  exitLabel: string;
+  /** The key shown in its tooltip ("Esc"). */
+  exitShortcut?: string;
+  /** Called by the last button, the X, alone: it closes the result. */
   onClose: () => void;
   /** Called once the view has faded in: a native page is shown only then. Never after it closed or unmounted. */
   onOpened?: () => void;
@@ -27,15 +34,13 @@ interface ResultFullViewBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** An agent is working on it: the teal mark before `meta`. */
   working?: boolean;
   /**
-   * The buttons before Close, usually `IconButton size="sm"`: for a document open in the default app and show in
+   * The buttons between the exit button and the X, usually `IconButton size="sm"`: for a document open in the default app and show in
    * folder; a page has no open button. Give each a `Tooltip placement="bottom"`: nothing the app draws can sit on a
    * native page.
    */
   actions?: ReactNode;
-  /** Accessible name and tooltip of the close button. */
+  /** Accessible name and tooltip of the X. */
   closeLabel: string;
-  /** The key shown in the close tooltip ("Esc"). */
-  closeShortcut?: string;
   /** Keep the start of the header clear of the macOS window buttons in a frameless window (default false). */
   windowButtonsInset?: boolean;
   /** A `Banner` under the header, such as "This file is no longer here". The content stays. */
@@ -43,7 +48,10 @@ interface ResultFullViewBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** `ready` (default) shows the content; `message` shows `message` in its place, and `bodyRef` is then empty. */
   status?: 'ready' | 'message';
   message?: ResultPreviewMessage;
-  /** `document`: the scrolling body. `page`: the element a native page is placed over. */
+  /**
+   * `document`: the scrolling body. `page`: the element a native page is placed over, inside its padding, where the focus
+   * ring is drawn.
+   */
   bodyRef?: Ref<HTMLDivElement>;
   /** Where focus goes on close, instead of the element that had it when the view opened. */
   returnFocus?: RefObject<HTMLElement | null>;
@@ -61,6 +69,7 @@ export type ResultFullViewProps = ResultFullViewBaseProps &
         newVersion?: never;
         updateLabel?: never;
         onUpdate?: never;
+        pageFocused?: never;
       }
     | {
         /** The content takes all the space under the page line. */
@@ -71,12 +80,18 @@ export type ResultFullViewProps = ResultFullViewBaseProps &
         newVersion?: string;
         updateLabel?: string;
         onUpdate?: () => void;
+        /**
+         * The keyboard is in the native page and got there by the keyboard: draws the ring around it. A native page takes
+         * the focus out of the document, so only the app knows.
+         */
+        pageFocused?: boolean;
       }
   );
 
 /**
  * A result over the whole window, below dialogs: a header that moves the window, then a document to read or a page. What is
- * behind is inert, focus is trapped, Escape closes it, and focus goes back where it was.
+ * behind is inert, focus is trapped, Escape leaves it, and focus goes back where it was. The content shows a focus ring
+ * only when Tab or Shift+Tab brought the focus to it.
  */
 export const ResultFullView = forwardRef<HTMLDivElement, ResultFullViewProps>(function ResultFullView(props, ref) {
   const reduced = usePrefersReducedMotion();
@@ -89,6 +104,9 @@ const Surface = forwardRef<HTMLDivElement, ResultFullViewProps & { leaving: bool
   {
     open: _open,
     kind,
+    onExit,
+    exitLabel,
+    exitShortcut,
     onClose,
     onOpened,
     title,
@@ -96,7 +114,6 @@ const Surface = forwardRef<HTMLDivElement, ResultFullViewProps & { leaving: bool
     working = false,
     actions,
     closeLabel,
-    closeShortcut,
     windowButtonsInset = false,
     banner,
     status = 'ready',
@@ -108,6 +125,7 @@ const Surface = forwardRef<HTMLDivElement, ResultFullViewProps & { leaving: bool
     newVersion,
     updateLabel,
     onUpdate,
+    pageFocused = false,
     children,
     leaving,
     className,
@@ -123,12 +141,13 @@ const Surface = forwardRef<HTMLDivElement, ResultFullViewProps & { leaving: bool
   const root = useRef<HTMLDivElement | null>(null);
   const body = useRef<HTMLDivElement | null>(null);
   const messageRef = useRef<HTMLDivElement | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const exitRef = useRef<HTMLButtonElement | null>(null);
+  const { ref: ringRef, ringed } = useTabFocusRing<HTMLDivElement>();
   const showMessage = status === 'message' && message !== undefined;
 
-  const setBody = useMemo(() => mergeRefs(body, bodyRef), [bodyRef]);
-  // A document takes focus on its text, so that Space and the arrows scroll at once; a page on Close.
-  const firstFocus = useCallback(() => (kind === 'document' ? (body.current ?? closeRef.current) : closeRef.current), [kind]);
+  const setBody = useMemo(() => mergeRefs(body, bodyRef, ringRef), [bodyRef, ringRef]);
+  // A document takes focus on its text, so that Space and the arrows scroll at once; a page on the exit button.
+  const firstFocus = useCallback(() => (kind === 'document' ? (body.current ?? exitRef.current) : exitRef.current), [kind]);
 
   useInertBackground(root, !leaving);
   useFocusTrap(root, { active: !leaving, initialFocus: firstFocus, returnFocus, fallbackFocus });
@@ -159,11 +178,11 @@ const Surface = forwardRef<HTMLDivElement, ResultFullViewProps & { leaving: bool
     (messageRef.current?.querySelector('button') ?? firstFocus())?.focus({ preventScroll: true });
   }, [status, newVersion, leaving, firstFocus]);
 
-  const close = (event: KeyboardEvent<HTMLDivElement>) => {
+  const exit = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;
     event.preventDefault();
     event.stopPropagation();
-    if (!event.repeat) onClose();
+    if (!event.repeat) onExit();
   };
 
   const tree = (
@@ -177,13 +196,13 @@ const Surface = forwardRef<HTMLDivElement, ResultFullViewProps & { leaving: bool
       className={cx('ds-result-full-view', `ds-result-full-view--${kind}`, leaving && 'is-leaving', className)}
       onKeyDownCapture={(event: KeyboardEvent<HTMLDivElement>) => {
         onKeyDownCapture?.(event);
-        // A header tooltip would take the first Escape to hide itself: one press closes the view.
+        // A header tooltip would take the first Escape to hide itself: one press leaves the view.
         const trigger = (event.target as Element).closest('.ds-result-full-view__head .ds-tooltip-anchor > *');
-        if (trigger && trigger.getAttribute('aria-expanded') !== 'true') close(event);
+        if (trigger && trigger.getAttribute('aria-expanded') !== 'true') exit(event);
       }}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
         onKeyDown?.(event);
-        close(event);
+        exit(event);
       }}
       onAnimationEnd={(event: AnimationEvent<HTMLDivElement>) => {
         onAnimationEnd?.(event);
@@ -212,9 +231,14 @@ const Surface = forwardRef<HTMLDivElement, ResultFullViewProps & { leaving: bool
           ) : null}
         </div>
         <div className="ds-result-full-view__actions">
+          <Tooltip content={exitLabel} shortcut={exitShortcut} placement="bottom">
+            <IconButton ref={exitRef} size="sm" label={exitLabel} onClick={onExit}>
+              <Icon name="collapse" size={16} />
+            </IconButton>
+          </Tooltip>
           {actions}
-          <Tooltip content={closeLabel} shortcut={closeShortcut} placement="bottom">
-            <IconButton ref={closeRef} size="sm" label={closeLabel} onClick={onClose}>
+          <Tooltip content={closeLabel} placement="bottom">
+            <IconButton size="sm" label={closeLabel} onClick={onClose}>
               <Icon name="close" size={16} />
             </IconButton>
           </Tooltip>
@@ -229,7 +253,7 @@ const Surface = forwardRef<HTMLDivElement, ResultFullViewProps & { leaving: bool
           updateLabel={updateLabel}
           onUpdate={() => {
             // The button goes with the old version.
-            closeRef.current?.focus();
+            exitRef.current?.focus();
             onUpdate?.();
           }}
         />
@@ -245,11 +269,11 @@ const Surface = forwardRef<HTMLDivElement, ResultFullViewProps & { leaving: bool
           />
         </div>
       ) : kind === 'document' ? (
-        <div key="document" ref={setBody} tabIndex={0} className="ds-result-full-view__scroll">
+        <div key="document" ref={setBody} tabIndex={0} className={cx('ds-result-full-view__scroll', ringed && 'is-ringed')}>
           <div className="ds-result-full-view__column">{children}</div>
         </div>
       ) : (
-        <div key="page" ref={setBody} tabIndex={0} className="ds-result-full-view__page">
+        <div key="page" ref={setBody} tabIndex={0} className={cx('ds-result-full-view__page', (ringed || pageFocused) && 'is-ringed')}>
           {children}
         </div>
       )}

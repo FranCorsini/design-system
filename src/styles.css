@@ -74,6 +74,7 @@
 @import "./components/ChatThread/ChatThread.css";
 @import "./components/ChatThread/ChatParts.css";
 @import "./components/MarkdownBody/MarkdownBody.css";
+@import "./components/TableScroll/TableScroll.css";
 @import "./components/DecisionRecordDialog/DecisionRecordDialog.css";
 @import "./components/PermissionCard/PermissionCard.css";
 @import "./components/QuestionCard/QuestionCard.css";

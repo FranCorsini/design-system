@@ -213,3 +213,37 @@ export const RichLongText: Story = {
     />
   ),
 };
+
+/** A panel shows the picture; full screen goes back to it with Escape, and the X closes the result there too. */
+function FromPanel() {
+  const [shown, setShown] = useState(true);
+  const [full, setFull] = useState(false);
+  if (!shown) return <button type="button" onClick={() => setShown(true)}>Open the result</button>;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'start', gap: 'var(--space-8)' }}>
+      <button type="button" onClick={() => setFull(true)}>
+        Enlarge
+      </button>
+      <img src={chart.src} alt={chart.alt} style={{ width: 'var(--size-toast)' }} />
+      <Lightbox
+        {...labels}
+        {...extras}
+        open={full}
+        images={[chart]}
+        index={0}
+        onIndexChange={noop}
+        onExit={() => setFull(false)}
+        exitLabel="Exit full screen"
+        exitShortcut="Esc"
+        closeLabel="Close the result"
+        onClose={() => {
+          setFull(false);
+          setShown(false);
+        }}
+      />
+    </div>
+  );
+}
+
+export const OpenedFromPanel: Story = { name: 'Rich: opened from a panel', render: () => <FromPanel /> };
+

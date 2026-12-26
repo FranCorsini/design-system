@@ -70,17 +70,26 @@
 .ds-markdown :is(th, td) button { max-width: var(--size-panel-side); text-align: start; }
 /* A cell that is only an amount (marked by the component) stays on one line: "€ 18,00" never breaks after the symbol. */
 .ds-markdown td[data-amount] { white-space: nowrap; }
-/* Opt-in (`wideTables`): a table wider than the column grows out of it on both sides. It is at least as wide as the column,
-   so a narrow one stays where it was. */
-.ds-markdown--wide-tables > table {
-  position: relative;
-  inset-inline-start: 50%;
-  width: max-content;
-  min-width: 100%;
-  max-width: calc(100cqi - var(--space-40) - var(--space-40));
-  translate: -50% 0;
+/* A table in a `TableScroll` stays a table: the box around it has the margins and does the scrolling. */
+.ds-markdown :where(.ds-table-scroll) { margin: var(--space-8) 0 var(--space-12); }
+.ds-markdown .ds-table-scroll__view > table { display: table; margin: 0; max-width: none; overflow: visible; }
+/* Opt-in (`wideTables`): cells do not wrap to squeeze a table in, and a narrow one fills the column. */
+.ds-markdown--wide-tables .ds-table-scroll__view > table { width: max-content; min-width: 100%; }
+/* A table wider than the usual column (the component says how wide, in `--_wide`) widens the whole body, the same on both
+   sides: never past `size.measure-wide`, `space.40` from each edge of the container, or under the usual column. */
+.ds-markdown--wide-tables[data-wide] {
+  --_narrow: calc(var(--size-measure) - var(--space-16) - var(--space-16));
+  --_column: min(max(var(--_narrow), min(var(--_wide), var(--size-measure-wide), 100cqi - var(--space-40) - var(--space-40))), 100cqi - var(--space-32));
+  width: var(--_column);
+  margin-inline: calc((100% - var(--_column)) / 2);
+  container: ds-markdown / inline-size;
 }
-/* A table that scrolls takes keyboard focus by itself; the ring is inset so no scrolling parent clips it. */
+/* Long lines: more room between them helps the eye find the next one. The value is `size.breakpoint.markdown-wide`. */
+@container ds-markdown (width > 800px) {
+  .ds-markdown--wide-tables :is(p, ul, ol):not(table *) { font: var(--font-body-wide); letter-spacing: var(--tracking-body-wide); }
+  .ds-markdown--wide-tables :where(p, ul, ol, pre, blockquote, .ds-table-scroll):not(:last-child, li > *) { margin-block-end: var(--space-16); }
+}
+/* A bare table that scrolls takes keyboard focus by itself; the ring is inset so no scrolling parent clips it. */
 .ds-markdown table:focus-visible { outline: var(--focus-width) solid var(--color-focus-ring); outline-offset: var(--focus-offset-inset); border-radius: var(--radius-sm); }
 .ds-markdown hr { margin: var(--space-16) 0; border: 0; border-top: var(--border-width-hairline) solid var(--color-border-separator); }
 .ds-markdown a { color: var(--color-you-fg); text-decoration: underline; text-underline-offset: var(--space-4); cursor: pointer; }
@@ -104,6 +113,7 @@
 .ds-markdown--inline strong { font-weight: var(--font-weight-strong); }
 .ds-markdown--inline pre,
 .ds-markdown--inline table,
+.ds-markdown--inline .ds-table-scroll,
 .ds-markdown--inline hr,
 .ds-markdown--inline img { display: none; }
 

@@ -128,6 +128,10 @@ export const IsolatedNewVersion: Story = {
       notice: <PageLine isolated={isolatedSentence} newVersion="There is a new version" updateLabel="Update" onUpdate={() => undefined} />,
     }),
 };
+export const PageFocused: Story = {
+  name: 'Page with the keyboard in it',
+  render: () => pageArea({ notice: <PageLine isolated={isolatedSentence} />, pageFocused: true }),
+};
 export const AsksForInternet: Story = {
   name: 'Page that asks for the internet',
   render: () =>

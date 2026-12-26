@@ -398,6 +398,9 @@
       "24": {
         "$value": "24px"
       },
+      "28": {
+        "$value": "28px"
+      },
       "32": {
         "$value": "32px"
       },
@@ -555,6 +558,9 @@
     "760": {
       "$value": "760px"
     },
+    "800": {
+      "$value": "800px"
+    },
     "960": {
       "$value": "960px"
     },
@@ -563,6 +569,9 @@
     },
     "1140": {
       "$value": "1140px"
+    },
+    "1280": {
+      "$value": "1280px"
     },
     "$type": "dimension",
     "$description": "The 4 px grid, plus the fixed sizes of the interface."

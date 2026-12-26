@@ -283,3 +283,75 @@ describe('Lightbox without its optional parts', () => {
     );
   });
 });
+
+describe('Lightbox with a way back', () => {
+  const back = { exitLabel: 'Exit full screen', exitShortcut: 'Esc', closeLabel: 'Close the result' };
+  const names = () => Array.from(document.querySelectorAll('.ds-lightbox__actions button'), (b) => b.getAttribute('aria-label'));
+
+  function Panel({ onExit, onClose, ...props }: Partial<LightboxProps>) {
+    return <Lightbox {...labels} {...back} {...props} open images={[images[2]!]} index={0} onIndexChange={() => undefined} onExit={onExit} onClose={onClose!} />;
+  }
+  const setup = (props: Partial<LightboxProps> = {}) => {
+    const onExit = vi.fn();
+    const onClose = vi.fn();
+    render(<Panel onExit={onExit} onClose={onClose} {...props} />);
+    return { onExit, onClose, user: userEvent.setup() };
+  };
+
+  it('draws the exit button first, with the focus on it, and the X last', () => {
+    setup();
+    expect(names()).toEqual(['Exit full screen', 'Zoom in', 'Close the result']);
+    expect(button('Exit full screen')).toHaveFocus();
+  });
+
+  it('draws the rich surface for onExit alone, each header button with its tooltip', () => {
+    setup({ zoom: undefined, backing: undefined, images: [] });
+    expect(dialog()).toHaveClass('ds-lightbox--rich');
+    expect(document.querySelectorAll('.ds-lightbox__actions [role="tooltip"]')).toHaveLength(2);
+  });
+
+  it('Escape, the exit button and the empty space go back; the X closes', async () => {
+    const { onExit, onClose, user } = setup();
+    await user.keyboard('{Escape}');
+    fireEvent.click(view());
+    await user.click(button('Exit full screen'));
+    expect(onExit).toHaveBeenCalledTimes(3);
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(button('Close the result'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledTimes(3);
+  });
+
+  it('one Escape goes back with a header tooltip open, and a held key only once', () => {
+    vi.useFakeTimers();
+    const { onExit } = setup();
+    const exit = button('Exit full screen');
+    fireEvent.mouseEnter(exit.parentElement!);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(exit.parentElement!.querySelector('[role="tooltip"]')).not.toHaveAttribute('hidden');
+    fireEvent.keyDown(exit, { key: 'Escape' });
+    fireEvent.keyDown(exit, { key: 'Escape', repeat: true });
+    fireEvent.keyDown(dialog(), { key: 'Escape', repeat: true });
+    expect(onExit).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('gives the exit button the focus a control leaves behind', () => {
+    const props = { ...labels, ...back, open: true, images: [images[1]!], index: 0, onIndexChange: () => undefined, onExit: () => undefined, onClose: () => undefined };
+    const { rerender } = render(<Lightbox {...props} actions={[{ id: 'save', label: 'Save a copy', icon: 'download', onClick: () => undefined }]} />);
+    act(() => button('Save a copy').focus());
+    rerender(<Lightbox {...props} actions={[]} />);
+    expect(button('Exit full screen')).toHaveFocus();
+  });
+
+  it('without onExit, Close has no tooltip and no exit button is drawn', async () => {
+    await open();
+    expect(screen.queryByRole('button', { name: 'Exit full screen' })).not.toBeInTheDocument();
+    expect(button('Close').closest('.ds-tooltip-anchor')).toBeNull();
+  });
+
+  it('passes axe', async () => {
+    setup();
+    await expectNoA11yViolations(dialog());
+  });
+});

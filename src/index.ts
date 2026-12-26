@@ -238,6 +238,8 @@ export { ReplyQuotes, StreamingText, StreamingCaret, releasableMarkdown, streamS
 export type { ReplyQuote, ReplyQuotesProps, StreamPace, StreamingTextProps, StreamingCaretProps, TopicLineProps, ChapterMarkerProps, ThreadHeadProps, InboxBannerProps, BackfillState, BackfillBannerProps, ErrorPlateProps } from './components/ChatThread/ChatParts';
 export { MarkdownBody } from './components/MarkdownBody/MarkdownBody';
 export type { MarkdownBodyProps } from './components/MarkdownBody/MarkdownBody';
+export { TableScroll } from './components/TableScroll/TableScroll';
+export type { TableScrollProps } from './components/TableScroll/TableScroll';
 export { DecisionRecordDialog } from './components/DecisionRecordDialog/DecisionRecordDialog';
 export type { DecisionRecordDialogProps } from './components/DecisionRecordDialog/DecisionRecordDialog';
 export { PermissionCard } from './components/PermissionCard/PermissionCard';
