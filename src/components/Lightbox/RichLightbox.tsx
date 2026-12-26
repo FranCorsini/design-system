@@ -115,6 +115,7 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
     zoom,
     backing,
     actions,
+    windowButtonsInset = false,
     leaving,
     className,
     onKeyDown,
@@ -307,7 +308,7 @@ export const RichLightbox = forwardRef<HTMLDivElement, LightboxProps & { leaving
       {...(leaving ? { inert: '' } : {})}
     >
       <div
-        className="ds-lightbox__top"
+        className={cx('ds-lightbox__top', windowButtonsInset && 'has-window-inset')}
         data-empty=""
         onKeyDownCapture={
           onExit

@@ -95,7 +95,7 @@ Text colours are also checked: `npm test` measures WCAG 2.x contrast for the req
 | `Banner` (warning, danger, neutral; alert or status) | default, action hover, pressed, focus-visible, loading |
 | `ConfirmBar` (confirm primary in Settings, quiet in the composer) | default, cancel focus on open, confirm hover and pressed |
 | `Dialog` (sm, lg; head close, body, actions), `ConfirmDialog` (choice, destructive, command) | open, busy, error; focus trap, inert page, focus return |
-| `Lightbox` (image, previous, next, counter, close; optional name, description, zoom, backing switch and actions) | first, middle, last image; control hover, focus-visible, pressed; zoomed, both backings, disabled action |
+| `Lightbox` (image, previous, next, counter, close; optional name, description, zoom, backing switch and actions, `windowButtonsInset`) | first, middle, last image; control hover, focus-visible, pressed; zoomed, both backings, disabled action, beside the window buttons |
 | `PictureTile`, `PictureGroup` (a picture in an answer: stage, name, `more` menu; grid of equal stages with "show more") | ready, hover, focus-visible, pressed, being made, loading, problem, open beside the chat; one to many, narrow |
 | `ResultCard` (a result of an agent in the chat: thumbnail or type icon, title button over the whole card, `more` menu) | default, hover, focus-visible, open, changing, changed, not found, too large, opens outside, outside the folders |
 | `ResultFullView` (a result over the whole window: header with the exit button, `actions` and the X, `banner`, a scrolling document column or a page under its page line) | document, page, new version, message, banner, long text |

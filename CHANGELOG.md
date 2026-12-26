@@ -25,6 +25,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- `Lightbox`: optional `windowButtonsInset`, for a frameless macOS window: the name chip starts after the window buttons, on the line of a top bar. Without it nothing changes (#133).
 - `TableScroll`: the box around a table. While the table is wider than the box it scrolls sideways with a visible scrollbar, fades out on each side that hides something, and is a Tab stop and a region named by `label`.
 - A result over the whole window: `ResultFullView` (`kind` `document` or `page`), at `z.view`, with a dialog's focus and inert rules, a `banner` slot, a message state and `onOpened`, called when the fade has ended. It draws its own exit button and X. New `PageLine`, the line about an isolated page with its new version and button, also for `ResultPreview` `notice`. `MarkdownBody` takes `wideTables`. Without the new components and prop nothing changes (ceo-of-agents-desktop#195).
 - Results beside the chat. `ResultCard`, the card of a result in an answer, and `ResultPreview`, the side area that shows it, with the usual panel under a second tab. `AppShell` takes `sideKind` (`panel` or `preview`), `previewResize` and `announcements.preview`; `sideLayout` takes `sideKind`. `PictureTile` takes `opensBeside` (the side panel mark) and `shownBeside` (a ring). New tokens `size.result-card`, `size.result-thumb`, `size.preview.min`, `size.preview.default-max` and `size.preview.docked-min`. Without the new props nothing changes (ceo-of-agents-desktop#195).

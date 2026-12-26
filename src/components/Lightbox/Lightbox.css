@@ -59,6 +59,13 @@
   box-shadow: var(--shadow-sm);
   color: var(--color-text-primary);
 }
+/* Beside the macOS window buttons the name starts after them, centred on the line of a top bar. Nothing else moves.
+   The chip has an edge, unlike the plain text the token was made for, so it needs one more step of room. */
+.ds-lightbox__top.has-window-inset { left: calc(var(--size-window-buttons-inset) + var(--space-8)); }
+.ds-lightbox .ds-lightbox__top.has-window-inset .ds-lightbox__name {
+  align-self: flex-start;
+  margin-top: calc((var(--size-topbar) - var(--size-control-md)) / 2 - var(--space-16));
+}
 .ds-lightbox__name-text {
   min-width: 0;
   overflow: hidden;

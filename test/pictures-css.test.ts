@@ -34,6 +34,14 @@ describe('picture tile and group (stylesheet contract)', () => {
   });
 });
 
+describe('lightbox beside the window buttons (stylesheet contract)', () => {
+  it('moves the start of the top bar and the name alone, with the shared tokens', () => {
+    const css = readSrc('components/Lightbox/Lightbox.css');
+    expect(rule(css, '.ds-lightbox__top.has-window-inset')).toContain('left: calc(var(--size-window-buttons-inset) + var(--space-8))');
+    expect(rule(css, '.ds-lightbox .ds-lightbox__top.has-window-inset .ds-lightbox__name')).toContain('var(--size-topbar)');
+  });
+});
+
 describe('picture motion (stylesheet contract)', () => {
   it('the zoom scales in base and move, and not at all under reduced motion', () => {
     const css = readSrc('components/Lightbox/Lightbox.css');
